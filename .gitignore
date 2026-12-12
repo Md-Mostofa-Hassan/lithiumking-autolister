@@ -7,3 +7,4 @@ fb-profile*/
 logs/
 .env
 *.log
+state/messenger.json 

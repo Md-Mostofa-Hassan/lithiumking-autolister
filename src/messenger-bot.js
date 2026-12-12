@@ -1,14 +1,18 @@
 /**
  * Messenger auto-reply bot (local, runs 24/7 while the PC is on).
  *
- * - Uses its own Chromium profile (fb-profile-bot) so it never fights with
- *   the hourly Marketplace poster over the profile lock.
- * - Only replies to 1:1 conversations whose LAST message is from the customer
- *   and arrived recently (no digging up old threads).
- * - Prices/stock come from the real catalogue; it never invents a price.
+ * Detection strategy (robust, time-tag independent):
+ *  - Works on the Messenger "Unread" view.
+ *  - Remembers each thread's last preview text (state/messenger.json baseline).
+ *  - A thread is processed only when its preview CHANGED since last time
+ *    (or, on the very first run, only if it is recent) – so it never digs up
+ *    old conversations.
+ *  - Right before replying it re-checks the real last message: if we sent it
+ *    (label contains "You"), nothing is sent.
  *
- *   node src/messenger-bot.js            (real replies)
- *   node src/messenger-bot.js --dry-run  (print drafts only)
+ *   node src/messenger-bot.js             (real replies)
+ *   node src/messenger-bot.js --dry-run   (print drafts only, no state change)
+ *   node src/messenger-bot.js --once      (single pass, then exit)
  */
 import { chromium } from "playwright";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -18,23 +22,26 @@ import { composeReply, extractQuery, searchProducts, detectLang } from "./reply-
 
 const DRY = process.argv.includes("--dry-run");
 const ONCE = process.argv.includes("--once");
+const DEBUG = process.argv.includes("--debug");
 const STATE_PATH = "state/messenger.json";
 const THREAD_URL = (id) => `https://www.facebook.com/messages/t/${id}/`;
+const MAX_THREADS_PER_PASS = 5;
 
 const config = loadConfig();
-const profileDir = process.env.FB_PROFILE_DIR || "fb-profile-bot";
+const profileDir = process.env.FB_PROFILE_DIR || config.messenger?.profileDir || "fb-profile-bot";
 const pollSeconds = config.messenger?.pollSeconds ?? 20;
 const maxRepliesPerHour = config.messenger?.maxRepliesPerHour ?? 20;
 const freshHours = config.messenger?.onlyThreadsNewerThanHours ?? 3;
 
 const log = (...a) => console.log(`[${new Date().toISOString()}]`, ...a);
+const dbg = (...a) => DEBUG && log("   ", ...a);
 
 function loadState() {
-  if (!existsSync(STATE_PATH)) return { threads: {}, history: [] };
+  if (!existsSync(STATE_PATH)) return { initialized: false, baseline: {}, threads: {}, history: [] };
   try {
-    return { threads: {}, history: [], ...JSON.parse(readFileSync(STATE_PATH, "utf8")) };
+    return { initialized: false, baseline: {}, threads: {}, history: [], ...JSON.parse(readFileSync(STATE_PATH, "utf8")) };
   } catch {
-    return { threads: {}, history: [] };
+    return { initialized: false, baseline: {}, threads: {}, history: [] };
   }
 }
 function saveState(state) {
@@ -43,11 +50,35 @@ function saveState(state) {
   writeFileSync(STATE_PATH, JSON.stringify(state, null, 2) + "\n");
 }
 
+/** "Unread message:Hi… · 16h Muted" -> "Hi…" (stable across time/read-status changes) */
+export function normalizePreview(text) {
+  return text
+    .replace(/^Unread message:\s*/i, "")
+    .replace(/^Active now\s*/i, "")
+    .replace(/^Message request\s*/i, "")
+    .replace(/·\s*\d+\s*[mhdwy]\b.*$/i, "")
+    .replace(/\s*Muted\s*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function parseAgeHours(text) {
   const m = text.match(/·\s*(\d+)\s*([mhdw])/);
   if (!m) return null;
   const n = Number(m[1]);
   return { m: n / 60, h: n, d: n * 24, w: n * 168 }[m[2]];
+}
+
+async function openUnreadView(page) {
+  await page.goto("https://www.facebook.com/messages/t/", { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForTimeout(4500);
+  await page.evaluate(() => {
+    const el = [...document.querySelectorAll("a, div[role=tab], div[role=link]")].find(
+      (e) => e.textContent.trim() === "Unread" && e.getBoundingClientRect().width > 0
+    );
+    if (el) el.click();
+  });
+  await page.waitForTimeout(2500);
 }
 
 async function listThreads(page) {
@@ -62,42 +93,101 @@ async function listThreads(page) {
   );
 }
 
-/** Last message in the open thread: { text, outgoing } or null. */
+/** Last message in the open thread: { text, label } or null. */
 async function lastMessage(page) {
-  return page.evaluate(() => {
-    const logEl = document.querySelector('[role="log"]');
-    if (!logEl) return null;
-    const items = [...logEl.querySelectorAll('div[dir="auto"]')]
-      .map((k) => {
-        let el = k;
-        let label = null;
-        while (el && el !== document.body) {
-          if (el.getAttribute && el.getAttribute("aria-label")) {
-            label = el.getAttribute("aria-label");
-            break;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await page.evaluate(() => {
+      const logEl = document.querySelector('[role="log"]');
+      if (!logEl) return null;
+      const items = [...logEl.querySelectorAll('div[dir="auto"]')]
+        .map((k) => {
+          let el = k;
+          let label = null;
+          while (el && el !== document.body) {
+            if (el.getAttribute && el.getAttribute("aria-label")) {
+              label = el.getAttribute("aria-label");
+              break;
+            }
+            el = el.parentElement;
           }
-          el = el.parentElement;
-        }
-        return { text: k.textContent.trim(), label };
-      })
-      .filter((x) => x.label && x.label.startsWith("At "));
-    return items.length ? items[items.length - 1] : null;
-  });
+          return { text: k.textContent.trim(), label };
+        })
+        .filter((x) => x.label && x.label.startsWith("At "));
+      return items.length ? items[items.length - 1] : null;
+    });
+    if (res) return res;
+    await page.waitForTimeout(2000);
+  }
+  return null;
 }
+
+const isOutgoing = (label) => /,\s*You(:|\s)|^You\s/.test(label || "");
 
 async function sendReply(page, text) {
   const composer = page.locator('[contenteditable="true"][role="textbox"]').last();
   await composer.waitFor({ state: "visible", timeout: 15000 });
   await composer.click();
   await composer.fill(text);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(600);
   await page.keyboard.press("Enter");
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(3000);
+
+  const last = await lastMessage(page);
+  const ok = last && isOutgoing(last.label) && last.text.includes(text.slice(0, 20));
+  return ok;
+}
+
+async function processCandidate(page, th, norm, state) {
+  dbg(`open thread ${th.id} | ${norm.slice(0, 60)}`);
+  await page.goto(THREAD_URL(th.id), { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForTimeout(3500);
+
+  const last = await lastMessage(page);
+  state.baseline[th.id] = norm;
+  if (!last) {
+    dbg("no readable last message – skip");
+    return;
+  }
+  if (isOutgoing(last.label)) {
+    dbg("last message is ours – skip");
+    return;
+  }
+  if (state.threads[th.id]?.lastIncoming === last.text) {
+    dbg("already answered this message – skip");
+    return;
+  }
+
+  const hourAgo = Date.now() - 3600_000;
+  const recentCount = (state.history || []).filter((h) => new Date(h.at).getTime() > hourAgo).length;
+  if (recentCount >= maxRepliesPerHour) {
+    log("⏸️ hourly reply limit reached");
+    return;
+  }
+
+  const lang = detectLang(last.text);
+  const query = extractQuery(last.text);
+  const products = await searchProducts(config.site, query);
+  const reply = composeReply({ text: last.text, products, config, lang });
+
+  log(`💬 [${th.id}] ← ${last.text.slice(0, 80).replace(/\n/g, " ")}`);
+  log(`   ↳ ${reply.slice(0, 140).replace(/\n/g, " | ")}`);
+
+  if (DRY) return;
+
+  const sent = await sendReply(page, reply);
+  if (sent) {
+    state.threads[th.id] = { lastIncoming: last.text, lastRepliedAt: new Date().toISOString() };
+    state.history.push({ thread: th.id, at: new Date().toISOString(), incoming: last.text.slice(0, 200), reply: reply.slice(0, 300) });
+    saveState(state);
+    log("   ✅ reply sent");
+  } else {
+    log("   ⚠️ reply could not be verified");
+  }
 }
 
 async function main() {
   if (!existsSync(profileDir)) {
-    throw new Error(`NOT_LOGGED_IN: "${profileDir}" নেই — আগে এই প্রোফাইলে ফেসবুক লগইন করুন।`);
+    throw new Error(`NOT_LOGGED_IN: "${profileDir}" নেই — আগে ফেসবুক লগইন করুন।`);
   }
 
   const context = await chromium.launchPersistentContext(profileDir, {
@@ -108,74 +198,56 @@ async function main() {
   const page = context.pages()[0] || (await context.newPage());
   const state = loadState();
 
-  log(`🤖 Messenger bot started (profile=${profileDir}, dry=${DRY}, poll=${pollSeconds}s)`);
-
-  await page.goto("https://www.facebook.com/messages/t/", { waitUntil: "domcontentloaded", timeout: 60000 });
-  await page.waitForTimeout(5000);
+  log(`🤖 Messenger bot started (profile=${profileDir}, dry=${DRY}, debug=${DEBUG}, poll=${pollSeconds}s, initialized=${state.initialized})`);
 
   for (;;) {
     try {
-      if (/\/login|\/checkpoint/.test(page.url())) {
-        throw new Error("FB_AUTH_EXPIRED: সেশন শেষ — লগইন করুন।");
-      }
+      if (/\/login|\/checkpoint/.test(page.url())) throw new Error("FB_AUTH_EXPIRED: সেশন শেষ — লগইন করুন।");
 
+      await openUnreadView(page);
       const threads = await listThreads(page);
-      log(`📋 ${threads.length} threads visible`);
+      log(`📋 ${threads.length} unread threads`);
+      let processed = 0;
 
       for (const th of threads) {
-        try {
-          if (th.aria.startsWith("Group chat")) continue;
-          if (/message unavailable/i.test(th.text)) continue;
+        if (processed >= MAX_THREADS_PER_PASS) break;
+        if (th.aria.startsWith("Group chat")) continue;
+        if (/^Message request/i.test(th.text)) continue;
+        if (/Facebook Marketplace Assistant/i.test(th.text)) continue;
+
+        const norm = normalizePreview(th.text);
+        const prev = state.baseline[th.id];
+
+        let candidate;
+        if (!state.initialized) {
           const age = parseAgeHours(th.text);
-          if (age === null || age > freshHours) continue;
-
-          const previewAfterName = th.text.replace(/^[^:]*?(You|আপনি):/, "You:");
-          if (/^You:/i.test(previewAfterName)) continue; // we spoke last
-
-          const replied = state.threads[th.id];
-          const hourAgo = Date.now() - 3600_000;
-          const recent = (state.history || []).filter((h) => new Date(h.at).getTime() > hourAgo).length;
-          if (recent >= maxRepliesPerHour) {
-            log("⏸️ hourly reply limit reached");
-            break;
-          }
-
-          await page.goto(THREAD_URL(th.id), { waitUntil: "domcontentloaded", timeout: 60000 });
-          await page.waitForTimeout(3000);
-
-          const last = await lastMessage(page);
-          if (!last || /, You:/.test(last.label || "")) continue;
-          if (replied && replied.lastIncoming === last.text) continue;
-
-          const lang = detectLang(last.text);
-          const query = extractQuery(last.text);
-          const products = await searchProducts(config.site, query);
-          const reply = composeReply({ text: last.text, products, config, lang });
-
-          log(`💬 [${th.id}] ← ${last.text.slice(0, 80)}`);
-          log(`   ↳ [${products.length} match] ${reply.slice(0, 120).replace(/\n/g, " | ")}`);
-
-          if (!DRY) {
-            await sendReply(page, reply);
-            state.threads[th.id] = { lastIncoming: last.text, lastRepliedAt: new Date().toISOString() };
-            state.history.push({ thread: th.id, at: new Date().toISOString(), incoming: last.text.slice(0, 200), reply: reply.slice(0, 300) });
-            saveState(state);
-            log("   ✅ reply sent");
-          }
-
-          await page.goto("https://www.facebook.com/messages/t/", { waitUntil: "domcontentloaded", timeout: 60000 });
-          await page.waitForTimeout(2500);
-        } catch (e) {
-          log(`⚠️ thread ${th.id}: ${String(e.message).split("\n")[0]}`);
+          candidate = age !== null && age <= freshHours;
+          dbg(`[first run] ${th.id} age=${age === null ? "?" : age.toFixed(1) + "h"} candidate=${candidate}`);
+        } else {
+          candidate = prev === undefined || prev !== norm;
+          dbg(`${th.id} changed=${candidate} prev="${(prev || "").slice(0, 40)}" now="${norm.slice(0, 40)}"`);
         }
+
+        if (!candidate) {
+          state.baseline[th.id] = norm;
+          continue;
+        }
+
+        await processCandidate(page, th, norm, state);
+        processed++;
       }
+
+      if (!state.initialized) {
+        state.initialized = true;
+        log("🔖 baseline established");
+      }
+      if (!DRY) saveState(state);
     } catch (e) {
       log(`⚠️ loop error: ${String(e.message).split("\n")[0]}`);
       if (/FB_AUTH_EXPIRED/.test(e.message)) {
         await context.close().catch(() => {});
         process.exit(2);
       }
-      await page.goto("https://www.facebook.com/messages/t/", { waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {});
     }
 
     if (ONCE) break;
