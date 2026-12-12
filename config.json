@@ -2,19 +2,43 @@
   "site": "https://lithiumking.bd",
   "categories": [
     {
+      "key": "lithium-battery",
+      "label": "Lithium Battery",
+      "slugs": [
+        "batteries",
+        "lithium-battery-pack",
+        "lifepo4-battery",
+        "prismatic-battery-cells",
+        "cylindrical-battery-cells",
+        "easy-bike-batteries"
+      ]
+    },
+    {
+      "key": "charger",
+      "label": "Charger",
+      "slugs": ["charger"]
+    },
+    {
       "key": "bms",
       "label": "BMS",
       "slugs": ["bms", "smart-bms"]
     },
     {
-      "key": "charger",
-      "label": "চার্জার",
-      "slugs": ["charger"]
+      "key": "balancer",
+      "label": "Balancer",
+      "slugs": ["active-balancers", "battery-balancer"]
     },
     {
-      "key": "balancer",
-      "label": "ব্যালেন্সার",
-      "slugs": ["active-balancers"]
+      "key": "jk-bms",
+      "label": "JK BMS",
+      "priority": 2,
+      "slugs": ["jk-bms"]
+    },
+    {
+      "key": "daly-balancer",
+      "label": "Daly Balancer",
+      "priority": 2,
+      "slugs": ["daly-bms", "daly-balancer"]
     }
   ],
   "marketplace": {

@@ -23,10 +23,11 @@ export async function fetchAllProducts(site) {
   return all;
 }
 
-/** Which of our 4 categories does this product belong to? */
+/** Which of our categories does this product belong to? Most specific match wins. */
 export function classify(product, categories) {
   const slugs = new Set((product.categories || []).map((c) => c.slug));
-  for (const cat of categories) {
+  const ordered = [...categories].sort((a, b) => (b.priority || 0) - (a.priority || 0));
+  for (const cat of ordered) {
     if (cat.slugs.some((s) => slugs.has(s))) return cat.key;
   }
   return null;
