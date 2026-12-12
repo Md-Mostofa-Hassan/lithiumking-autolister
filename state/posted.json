@@ -1,7 +1,8 @@
 {
-  "lastCategory": "charger",
+  "lastCategory": "bms",
   "posted": {
     "15509": "2026-12-12T02:59:26.532Z",
+    "15716": "2026-12-12T07:01:09.313Z",
     "15720": "2026-12-12T05:01:16.870Z"
   },
   "history": [
@@ -18,7 +19,14 @@
       "category": "charger",
       "postedAt": "2026-12-12T05:01:16.870Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 15716,
+      "name": "JIKONG JK-PB1A16S20P Smart Inverter BMS 200A | 8S–16S | 1A Active Balancing",
+      "category": "bms",
+      "postedAt": "2026-12-12T07:01:09.313Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-12T05:00:49.463Z"
+  "lastRunAt": "2026-12-12T07:00:42.369Z"
 }
