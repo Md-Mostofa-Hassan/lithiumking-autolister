@@ -1,4 +1,4 @@
-# একবার চালান: Windows Task Scheduler-এ প্রতি ঘন্টার অটোমেশন টাস্ক রেজিস্টার করবে
+# One-time setup: register the hourly automation task in Windows Task Scheduler
 #   powershell -ExecutionPolicy Bypass -File scripts\install-hourly-task.ps1
 $ErrorActionPreference = "Stop"
 
@@ -23,8 +23,8 @@ $settings = New-ScheduledTaskSettingsSet `
 
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger `
   -Settings $settings -Force `
-  -Description "LithiumKing AutoLister — প্রতি ঘন্টায় Facebook Marketplace পোস্ট" | Out-Null
+  -Description "LithiumKing AutoLister - hourly Facebook Marketplace post" | Out-Null
 
-Write-Host "✅ Task registered: $taskName"
-Write-Host "   প্রতি ঘন্টায় চলবে · লগ: $root\logs\"
-Write-Host "   মুছতে: Unregister-ScheduledTask -TaskName $taskName -Confirm:`$false"
+Write-Host "Task registered: $taskName"
+Write-Host "Runs every hour. Logs: $root\logs\"
+Write-Host "Remove with: Unregister-ScheduledTask -TaskName $taskName -Confirm:`$false"

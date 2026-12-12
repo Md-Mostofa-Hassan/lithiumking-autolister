@@ -1,4 +1,4 @@
-# প্রতি ঘন্টায় AutoLister চালানোর wrapper — Task Scheduler এটাকে কল করে
+# Hourly wrapper for AutoLister - called by Task Scheduler
 $ErrorActionPreference = "Continue"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
