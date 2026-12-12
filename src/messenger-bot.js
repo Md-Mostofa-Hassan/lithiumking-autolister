@@ -156,6 +156,13 @@ async function processCandidate(page, th, norm, state) {
     return;
   }
 
+  const skipPatterns = config.messenger?.skipIncomingPatterns || [];
+  const lower = last.text.toLowerCase();
+  if (skipPatterns.some((p) => lower.includes(p.toLowerCase()))) {
+    log(`🙈 [${th.id}] spam-like incoming – skip: ${last.text.slice(0, 60).replace(/\n/g, " ")}`);
+    return;
+  }
+
   const hourAgo = Date.now() - 3600_000;
   const recentCount = (state.history || []).filter((h) => new Date(h.at).getTime() > hourAgo).length;
   if (recentCount >= maxRepliesPerHour) {

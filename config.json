@@ -48,7 +48,16 @@
     "profileDir": "fb-profile-bot",
     "pollSeconds": 20,
     "maxRepliesPerHour": 20,
-    "onlyThreadsNewerThanHours": 3
+    "onlyThreadsNewerThanHours": 3,
+    "skipIncomingPatterns": [
+      "unsubscribe",
+      "seo service",
+      "elementor",
+      "digital marketing course",
+      "we wanted to follow up",
+      "we are offering",
+      "training center"
+    ]
   },
   "maxTitleLength": 100,
   "maxDescriptionSourceLength": 420

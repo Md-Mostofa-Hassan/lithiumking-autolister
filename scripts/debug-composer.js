@@ -40,7 +40,8 @@ try {
   await composer.fill("__AUTOLISTER_TEST__", { timeout: 8000 });
   out.fill = "ok";
   out.written = await composer.innerText();
-  await composer.fill("");
+  await page.keyboard.press("Control+A");
+  await page.keyboard.press("Backspace");
   out.cleared = (await composer.innerText()) === "";
 } catch (e) {
   out.error = String(e.message).split("\n")[0];
