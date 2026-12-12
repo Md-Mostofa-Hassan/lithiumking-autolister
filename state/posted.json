@@ -1,8 +1,9 @@
 {
-  "lastCategory": "balancer",
+  "lastCategory": "battery",
   "posted": {
     "6371": "2026-12-12T08:01:21.606Z",
     "15509": "2026-12-12T02:59:26.532Z",
+    "15600": "2026-12-12T09:02:14.382Z",
     "15716": "2026-12-12T07:01:09.313Z",
     "15720": "2026-12-12T05:01:16.870Z"
   },
@@ -34,7 +35,14 @@
       "category": "balancer",
       "postedAt": "2026-12-12T08:01:21.606Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 15600,
+      "name": "IFR32140-15Ah 3.2V 15Ah 48Wh TZJSK01D251229A",
+      "category": "battery",
+      "postedAt": "2026-12-12T09:02:14.382Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-12T08:00:55.167Z"
+  "lastRunAt": "2026-12-12T09:01:45.831Z"
 }
