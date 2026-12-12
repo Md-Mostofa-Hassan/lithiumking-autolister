@@ -1,0 +1,153 @@
+/**
+ * Reply engine: incoming Messenger text -> polite, positive reply.
+ * Prices & stock come from the real product catalogue (lithiumking.bd Store API).
+ * Never invents a price: if the product can't be matched, it asks for the model
+ * and offers the hotline.
+ */
+
+const BN_RANGE = /[\u0980-\u09FF]/;
+
+export function detectLang(text) {
+  return BN_RANGE.test(text) ? "bn" : "en";
+}
+
+const STOPWORDS = new Set([
+  "price", "dam", "daam", "koto", "kto", "tk", "taka", "rate", "how", "much", "is", "are", "the",
+  "do", "you", "have", "stock", "available", "ache", "ase", "ki", "kii", "er", "ar", "of", "for",
+  "please", "pls", "sir", "vai", "bhai", "bro", "hello", "hi", "hey",
+  "দাম", "কত", "টাকা", "কি", "কী", "আছে", "নাই", "নেই", "এর", "এই", "ও", "আর", "ভাই", "স্যার",
+  "প্লিজ", "হ্যালো", "সালাম", "আসসালামু", "আলাইকুম", "কোন", "কোথায়", "একটা", "দিবেন", "দেবেন",
+  "যাবে", "কবে", "মডেল", "চাই", "চাচ্ছি", "লাগবে", "কতটা"
+]);
+
+/** Pull a search phrase out of a message: "BMS 150A এর দাম কত?" -> "BMS 150A" */
+export function extractQuery(text) {
+  const tokens = text
+    .replace(/[?!।,.;:'"()\[\]{}]/g, " ")
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .filter((t) => !STOPWORDS.has(t.toLowerCase()));
+  return tokens.join(" ").slice(0, 80);
+}
+
+/** GET only – search products on the site. Returns [] on any failure. */
+export async function searchProducts(site, query) {
+  if (!query) return [];
+  try {
+    const res = await fetch(
+      `${site}/wp-json/wc/store/v1/products?search=${encodeURIComponent(query)}&per_page=5`,
+      { headers: { "User-Agent": "LithiumKing-AutoLister/1.0" } }
+    );
+    if (!res.ok) return [];
+    return await res.json();
+  } catch {
+    return [];
+  }
+}
+
+/** Score a product against the customer's text (token overlap). */
+export function scoreProduct(product, text) {
+  const name = (product.name || "").toLowerCase();
+  const tokens = text.toLowerCase().match(/[a-z0-9]+|[\u0980-\u09FF]+/g) || [];
+  let score = 0;
+  for (const t of tokens) {
+    if (t.length < 2) continue;
+    if (name.includes(t)) score += t.length >= 4 ? 2 : 1;
+  }
+  return score;
+}
+
+export function formatPrice(product) {
+  const p = product.prices;
+  if (!p || p.price == null) return null;
+  const minor = Number(p.currency_minor_unit ?? 2);
+  const value = Number(p.price) / 10 ** minor;
+  if (!Number.isFinite(value) || value <= 0) return null; // "price on request" products
+  return "৳" + value.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+}
+
+export function isInStock(product) {
+  return product.is_in_stock !== false;
+}
+
+/** Compose the reply. `text` = customer message, `products` = search results. */
+export function composeReply({ text, products, config, lang }) {
+  const contact = config.marketplace.contact;
+  const L = lang || detectLang(text);
+  const t = text.toLowerCase();
+
+  const wants =
+    /price|dam|daam|koto|tk|taka|rate|how much|দাম|কত|টাকা|রে(?:ট|ড)|মূল্য/.test(t);
+  const stockQ = /stock|available|ache|ase|আছে|স্টক|পাবো|পাব|কবে|ready/.test(t);
+  const delivery = /deliver|delivery|courier|ship|ডেলিভারি|কুরিয়ার|পাঠা|পাঠাবেন|শিপিং/.test(t);
+  const warranty = /warrant|guarantee|ওয়ারেন্টি|গ্যারান্টি|সার্ভিস/.test(t);
+  const location = /where|location|address|shop|কোথায়|ঠিকানা|দোকান|লোকেশন/.test(t);
+  const greeting = /^(hi|hello|hey|salam|assalamu|আসসালামু|সালাম|হ্যালো|হাই)/.test(t.trim());
+
+  const best = (products || [])
+    .map((p) => ({ p, s: scoreProduct(p, text) }))
+    .sort((a, b) => b.s - a.s)[0];
+  const match = best && best.s >= 2 ? best.p : null;
+
+  if (match) {
+    const price = formatPrice(match);
+    const inStock = isInStock(match);
+    const link = match.permalink;
+    const name = match.name.length > 60 ? match.name.slice(0, 57).trimEnd() + "…" : match.name;
+    if (L === "bn") {
+      return [
+        `হ্যাঁ, ${name} আমাদের কাছে আছে ✅`,
+        price ? `💰 দাম: ${price}` : `💰 দাম জানতে কল করুন: 📞 ${contact}`,
+        inStock ? `📦 স্টক: আছে` : `📦 স্টক: এই মুহূর্তে নেই, তবে শীঘ্রই আসছে`,
+        `🔗 ${link}`,
+        `অর্ডার করতে চাইলে বলুন, আমাদের টিম সাথে সাথে সহযোগিতা করবে। 📞 ${contact}`
+      ]
+        .filter(Boolean)
+        .join("\n");
+    }
+    return [
+      `Yes, ${name} is available ✅`,
+      price ? `💰 Price: ${price}` : `💰 For price call: 📞 ${contact}`,
+      inStock ? `📦 Stock: in stock` : `📦 Stock: currently out, restocking soon`,
+      `🔗 ${link}`,
+      `Want to order? Our team will help you right away. 📞 ${contact}`
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  if (delivery) {
+    return L === "bn"
+      ? `জি, সারা বাংলাদেশে ডেলিভারি দিই 🚚 (কুরিয়ার ও পোস্ট অফিস)। আমাদের ঠিকানা: ঘোড়াঘাট, দিনাজপুর। যেকোনো প্রশ্নে: 📞 ${contact}`
+      : `Yes, we deliver all over Bangladesh 🚚 (courier & post office). We are in Ghoraghat, Dinajpur. Any question: 📞 ${contact}`;
+  }
+
+  if (warranty) {
+    return L === "bn"
+      ? `জি, আমাদের পণ্যে ওয়ারেন্টি ও সার্ভিস সাপোর্ট আছে ✅ বিস্তারিত জানতে: 📞 ${contact}`
+      : `Yes, our products come with warranty and service support ✅ Details: 📞 ${contact}`;
+  }
+
+  if (location) {
+    return L === "bn"
+      ? `আমরা ঘোড়াঘাট, দিনাজপুরে আছি 📍 সারাদেশে ডেলিভারি দিই। যোগাযোগ: 📞 ${contact}`
+      : `We are located in Ghoraghat, Dinajpur 📍 and deliver across Bangladesh. Contact: 📞 ${contact}`;
+  }
+
+  if (wants || stockQ) {
+    return L === "bn"
+      ? `জি, এটা আমাদের সংগ্রহে থাকতে পারে 👍 কোন প্রোডাক্টটা ঠিক ধরিয়ে দিন (নাম বা মডেল লিখুন), সাথে সাথে দাম ও স্টক জানিয়ে দিচ্ছি। অথবা সরাসরি কল করুন: 📞 ${contact}`
+      : `Yes, we likely have it in our collection 👍 Tell me the exact product name or model and I will share the price and stock right away. Or call: 📞 ${contact}`;
+  }
+
+  if (greeting) {
+    return L === "bn"
+      ? `ওয়া আলাইকুমুস সালাম 🌟 LithiumKing BD-তে স্বাগতম! আপনি কী খুঁজছেন বললে সাথে সাথে দাম ও স্টক জানিয়ে দিচ্ছি। হটলাইন: 📞 ${contact}`
+      : `Hello and welcome to LithiumKing BD 🌟 Tell me what you are looking for and I will share price and stock right away. Hotline: 📞 ${contact}`;
+  }
+
+  return L === "bn"
+    ? `ধন্যবাদ মেসেজের জন্য 🌟 আপনার প্রশ্নটা আমাদের টিমকে জানাচ্ছি — দ্রুত উত্তর পাবেন। আরও কিছু জানতে চাইলে লিখুন, অথবা কল করুন: 📞 ${contact}`
+    : `Thanks for your message 🌟 Our team will get back to you shortly. Feel free to ask anything else, or call: 📞 ${contact}`;
+}

@@ -10,7 +10,7 @@ $log = Join-Path $logDir ("autolister-" + (Get-Date -Format "yyyy-MM-dd") + ".lo
 $stamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 "[$stamp] ===== run start =====" | Out-File -FilePath $log -Append -Encoding utf8
 
-& node src/index.js *>> $log
+& node src/index.js 2>&1 | Out-File -FilePath $log -Append -Encoding utf8
 $code = $LASTEXITCODE
 
 $stamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"

@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node src/index.js",
     "dry": "node src/index.js --dry-run",
-    "login": "node scripts/login.js"
+    "login": "node scripts/login.js",
+    "bot": "node src/messenger-bot.js",
+    "bot:dry": "node src/messenger-bot.js --dry-run --once"
   },
   "engines": {
     "node": ">=20"

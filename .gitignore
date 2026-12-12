@@ -2,6 +2,8 @@ node_modules/
 artifacts/
 auth.json
 fb-profile/
+fb-profile-bot/
+fb-profile*/
 logs/
 .env
 *.log

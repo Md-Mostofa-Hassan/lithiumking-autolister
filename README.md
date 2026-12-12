@@ -103,6 +103,36 @@ Unregister-ScheduledTask -TaskName LithiumKing-AutoLister -Confirm:$false
 Start-ScheduledTask -TaskName LithiumKing-AutoLister
 ```
 
+## Messenger অটো-রিপ্লাই বট 🤖💬
+
+আলাদা টাস্ক `LithiumKing-MessengerBot` — পিসি চালু থাকলে ২৪/৭ চলে (ক্র্যাশ করলে ১০ মিনিটের মধ্যে নিজে আবার চালু হয়)।
+
+**কী করে:**
+- প্রতি ২০ সেকেন্ডে নতুন মেসেজ চেক করে, শুধু ১:১ চ্যাটে উত্তর দেয় (গ্রুপ বাদ)
+- শুধু সর্বশেষ ৩ ঘণ্টার ভিতরের মেসেজে উত্তর দেয় — পুরনো থ্রেডে ঢোকে না
+- দাম/স্টক আসল ক্যাটালগ (lithiumking.bd) থেকে সার্চ করে উত্তর দেয়; দাম না পেলে "দাম জানতে কল করুন" + হটলাইন
+- ডেলিভারি, ওয়ারেন্টি, দোকানের ঠিকানা ইত্যাদিও উত্তর দেয়
+- একই মেসেজে দুবার উত্তর দেয় না, ঘন্টায় সর্বোচ্চ ২০টি রিপ্লাই
+
+**সেটআপ:**
+```powershell
+# বটের প্রোফাইলে লগইন (একবার)
+node scripts/login.js fb-profile-bot
+# অথবা মূল প্রোফাইল কপি করে
+robocopy fb-profile fb-profile-bot /E
+
+# টাস্ক রেজিস্টার
+powershell -ExecutionPolicy Bypass -File scripts\install-messenger-task.ps1
+```
+
+**লগ:** `logs\messenger-bot.log` · **বন্ধ করতে:** `Unregister-ScheduledTask -TaskName LithiumKing-MessengerBot -Confirm:$false`
+
+**টেস্ট:**
+```powershell
+npm run bot:dry   # কিছু পাঠায় না, শুধু ড্রাফট দেখায়
+node scripts/reply-demo.js   # স্যাম্পল প্রশ্নে রিপ্লাই দেখায়
+```
+
 ## ⚠️ সতর্কতা
 
 - **ফেসবুক সেশন মাঝে মাঝে এক্সপায়ার হতে পারে** — তখন `npm run login` আবার চালান। লগে `FB_AUTH_EXPIRED` দেখলে এটাই কারণ।

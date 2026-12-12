@@ -44,6 +44,12 @@
     "minMinutesBetweenRuns": 45,
     "syncStateToGitHub": true
   },
+  "messenger": {
+    "profileDir": "fb-profile-bot",
+    "pollSeconds": 20,
+    "maxRepliesPerHour": 20,
+    "onlyThreadsNewerThanHours": 3
+  },
   "maxTitleLength": 100,
   "maxDescriptionSourceLength": 420
 }
