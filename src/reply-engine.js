@@ -78,8 +78,8 @@ export function composeReply({ text, products, config, lang }) {
   const t = text.toLowerCase();
 
   const wants =
-    /price|dam|daam|koto|tk|taka|rate|how much|দাম|কত|টাকা|রে(?:ট|ড)|মূল্য/.test(t);
-  const stockQ = /stock|available|ache|ase|আছে|স্টক|পাবো|পাব|কবে|ready/.test(t);
+    /\b(price|dam|daam|koto|tk|taka|rate)\b|how much|দাম|কত|টাকা|মূল্য|রেট/.test(t);
+  const stockQ = /\b(stock|available|ache|ase|ready|paybo)\b|আছে|স্টক|পাবো|পাব|কবে/.test(t);
   const delivery = /deliver|delivery|courier|ship|ডেলিভারি|কুরিয়ার|পাঠা|পাঠাবেন|শিপিং/.test(t);
   const warranty = /warrant|guarantee|ওয়ারেন্টি|গ্যারান্টি|সার্ভিস/.test(t);
   const location = /where|location|address|shop|কোথায়|ঠিকানা|দোকান|লোকেশন/.test(t);

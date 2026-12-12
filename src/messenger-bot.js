@@ -124,8 +124,7 @@ async function lastMessage(page) {
 const isOutgoing = (label) => /,\s*You(:|\s)|^You\s/.test(label || "");
 
 async function sendReply(page, text) {
-  const composer = page.locator('[contenteditable="true"][role="textbox"]').last();
-  await composer.waitFor({ state: "visible", timeout: 15000 });
+  const composer = await ensureComposer(page);
   await composer.fill(text); // fill focuses the editor – no physical click needed
   await page.waitForTimeout(600);
   await page.keyboard.press("Enter");
@@ -134,6 +133,28 @@ async function sendReply(page, text) {
   const last = await lastMessage(page);
   const ok = last && isOutgoing(last.label) && last.text.includes(text.slice(0, 20));
   return ok;
+}
+
+/** Message requests have no composer until the request is accepted. */
+async function ensureComposer(page) {
+  const composer = page.locator('[contenteditable="true"][role="textbox"]').last();
+  if ((await composer.count()) === 0) {
+    const accept = page.getByText("Accept", { exact: true }).first();
+    if ((await accept.count()) > 0) {
+      await accept.click({ timeout: 8000 }).catch(async () => {
+        // overlay-safe fallback: DOM click
+        await page.evaluate(() => {
+          const el = [...document.querySelectorAll("span, div, [role=button]")].find(
+            (e) => e.textContent.trim() === "Accept" && e.children.length === 0
+          );
+          if (el) el.click();
+        });
+      });
+      await page.waitForTimeout(3000);
+    }
+  }
+  await composer.waitFor({ state: "visible", timeout: 15000 });
+  return composer;
 }
 
 async function processCandidate(page, th, norm, state) {
@@ -147,6 +168,16 @@ async function processCandidate(page, th, norm, state) {
     dbg("no readable last message – skip");
     return;
   }
+
+  // ONLY answer conversations that came from Marketplace (they carry a /marketplace/item/ banner)
+  const isMarketplace = await page.evaluate(
+    () => !!document.querySelector('a[href*="/marketplace/item/"]')
+  );
+  if (!isMarketplace) {
+    log(`⏭️ [${th.id}] not a Marketplace conversation – skip`);
+    return;
+  }
+
   if (isOutgoing(last.label)) {
     dbg("last message is ours – skip");
     return;
@@ -218,7 +249,6 @@ async function main() {
       for (const th of threads) {
         if (processed >= MAX_THREADS_PER_PASS) break;
         if (th.aria.startsWith("Group chat")) continue;
-        if (/^Message request/i.test(th.text)) continue;
         if (/Facebook Marketplace Assistant/i.test(th.text)) continue;
 
         const norm = normalizePreview(th.text);

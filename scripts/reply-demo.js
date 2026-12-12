@@ -10,6 +10,7 @@ const config = loadConfig();
 const samples = [
   "JK BMS 150A এর দাম কত?",
   "24V 100Ah LiFePO4 battery price?",
+  "Hi Milon! Please let us know how we can help you.",
   "আপনাদের দোকান কোথায়?",
   "ডেলিভারি চার্জ কত?",
   "ওয়ারেন্টি আছে?",
