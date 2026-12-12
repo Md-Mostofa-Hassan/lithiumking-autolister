@@ -1,5 +1,16 @@
 {
-  "lastCategory": null,
-  "posted": {},
-  "history": []
+  "lastCategory": "battery",
+  "posted": {
+    "15509": "2026-12-12T02:59:26.532Z"
+  },
+  "history": [
+    {
+      "productId": 15509,
+      "name": "Longking 314Ah Prismatic LiFePO4 Cell",
+      "category": "battery",
+      "postedAt": "2026-12-12T02:59:26.532Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
+    }
+  ],
+  "lastRunAt": "2026-12-12T02:58:57.045Z"
 }
