@@ -69,14 +69,14 @@ function parseAgeHours(text) {
   return { m: n / 60, h: n, d: n * 24, w: n * 168 }[m[2]];
 }
 
-async function openUnreadView(page) {
+async function openMarketplaceView(page) {
   await page.goto("https://www.facebook.com/messages/t/", { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForTimeout(4500);
   await page.evaluate(() => {
-    const el = [...document.querySelectorAll("a, div[role=tab], div[role=link]")].find(
-      (e) => e.textContent.trim() === "Unread" && e.getBoundingClientRect().width > 0
+    const span = [...document.querySelectorAll("span")].find(
+      (e) => e.textContent.trim() === "Marketplace" && e.closest("[role=button]")
     );
-    if (el) el.click();
+    if (span) span.closest("[role=button]").click();
   });
   await page.waitForTimeout(2500);
 }
@@ -241,9 +241,9 @@ async function main() {
     try {
       if (/\/login|\/checkpoint/.test(page.url())) throw new Error("FB_AUTH_EXPIRED: সেশন শেষ — লগইন করুন।");
 
-      await openUnreadView(page);
+      await openMarketplaceView(page);
       const threads = await listThreads(page);
-      log(`📋 ${threads.length} unread threads`);
+      log(`📋 ${threads.length} threads in Marketplace view`);
       let processed = 0;
 
       for (const th of threads) {
