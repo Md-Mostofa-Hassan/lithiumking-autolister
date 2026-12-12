@@ -1,9 +1,10 @@
 {
-  "lastCategory": "charger",
+  "lastCategory": "bms",
   "posted": {
     "6371": "2026-12-12T08:01:21.606Z",
     "15509": "2026-12-12T02:59:26.532Z",
     "15600": "2026-12-12T09:02:14.382Z",
+    "15712": "2026-12-12T12:01:09.029Z",
     "15715": "2026-12-12T10:03:41.429Z",
     "15716": "2026-12-12T07:01:09.313Z",
     "15720": "2026-12-12T05:01:16.870Z"
@@ -50,7 +51,14 @@
       "category": "charger",
       "postedAt": "2026-12-12T10:03:41.429Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 15712,
+      "name": "JIKONG JK-PB2A16S10P Smart Inverter BMS 100A | 8S–16S | 2A Active Balancing",
+      "category": "bms",
+      "postedAt": "2026-12-12T12:01:09.029Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-12T10:03:12.308Z"
+  "lastRunAt": "2026-12-12T12:00:41.620Z"
 }
