@@ -1,8 +1,9 @@
 {
-  "lastCategory": "balancer",
+  "lastCategory": "battery",
   "posted": {
     "6230": "2026-12-12T13:01:34.524Z",
     "6371": "2026-12-12T08:01:21.606Z",
+    "15501": "2026-12-12T14:01:07.540Z",
     "15509": "2026-12-12T02:59:26.532Z",
     "15600": "2026-12-12T09:02:14.382Z",
     "15712": "2026-12-12T12:01:09.029Z",
@@ -66,7 +67,14 @@
       "category": "balancer",
       "postedAt": "2026-12-12T13:01:34.524Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 15501,
+      "name": "CATL 100Ah Prismatic Cell",
+      "category": "battery",
+      "postedAt": "2026-12-12T14:01:07.540Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-12T13:01:07.562Z"
+  "lastRunAt": "2026-12-12T14:00:40.659Z"
 }
