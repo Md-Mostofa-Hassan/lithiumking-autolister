@@ -1,9 +1,10 @@
 {
-  "lastCategory": "battery",
+  "lastCategory": "charger",
   "posted": {
     "6371": "2026-12-12T08:01:21.606Z",
     "15509": "2026-12-12T02:59:26.532Z",
     "15600": "2026-12-12T09:02:14.382Z",
+    "15715": "2026-12-12T10:03:41.429Z",
     "15716": "2026-12-12T07:01:09.313Z",
     "15720": "2026-12-12T05:01:16.870Z"
   },
@@ -42,7 +43,14 @@
       "category": "battery",
       "postedAt": "2026-12-12T09:02:14.382Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 15715,
+      "name": "58.4V 25A Lithium Battery Aluminium Charger with Digital LED Display",
+      "category": "charger",
+      "postedAt": "2026-12-12T10:03:41.429Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-12T09:01:45.831Z"
+  "lastRunAt": "2026-12-12T10:03:12.308Z"
 }
