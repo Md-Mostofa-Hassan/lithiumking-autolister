@@ -215,20 +215,43 @@ async function processCandidate(page, th, norm, state) {
     return;
   }
 
-  // ONLY answer conversations that came from Marketplace (they carry a /marketplace/item/ banner,
-  // or the thread preview shows a listing title after "·" instead of a relative time)
+  // ONLY answer conversations that came from Marketplace (they carry a /marketplace/item/ banner)
   const bannerFound = await page
     .locator('a[href*="/marketplace/item/"]')
     .first()
     .waitFor({ state: "attached", timeout: 10000 })
     .then(() => true)
     .catch(() => false);
-  const previewLooksMarketplace = /^.+?·\s(?!\d+\s*[mhdw]\b)/.test(th.text);
-  if (!bannerFound && !previewLooksMarketplace) {
+  if (!bannerFound) {
     log(`⏭️ [${th.id}] not a Marketplace conversation – skip`);
     return;
   }
-  dbg(`marketplace check: banner=${bannerFound} preview=${previewLooksMarketplace}`);
+
+  // never answer real group chats (marketplace buyer threads are 1:1: buyer + You)
+  const senderCount = await page.evaluate(() => {
+    const logEl = document.querySelector('[role="log"]');
+    if (!logEl) return 0;
+    const senders = new Set();
+    for (const k of logEl.querySelectorAll('div[dir="auto"]')) {
+      let el = k;
+      let label = null;
+      while (el && el !== document.body) {
+        if (el.getAttribute && el.getAttribute("aria-label")) {
+          label = el.getAttribute("aria-label");
+          break;
+        }
+        el = el.parentElement;
+      }
+      if (!label || !label.startsWith("At ")) continue;
+      const m = label.replace(/^At [^,]+, /, "").match(/^(.+?)\s*:/);
+      if (m) senders.add(m[1]);
+    }
+    return senders.size;
+  });
+  if (senderCount > 2) {
+    log(`⏭️ [${th.id}] group chat (${senderCount} senders) – skip`);
+    return;
+  }
 
   if (isOutgoing(last.label)) {
     dbg("last message is ours – answered");
