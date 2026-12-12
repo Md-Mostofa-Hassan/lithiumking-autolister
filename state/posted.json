@@ -1,6 +1,7 @@
 {
-  "lastCategory": "bms",
+  "lastCategory": "balancer",
   "posted": {
+    "6371": "2026-12-12T08:01:21.606Z",
     "15509": "2026-12-12T02:59:26.532Z",
     "15716": "2026-12-12T07:01:09.313Z",
     "15720": "2026-12-12T05:01:16.870Z"
@@ -26,7 +27,14 @@
       "category": "bms",
       "postedAt": "2026-12-12T07:01:09.313Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 6371,
+      "name": "3S 12A 2A Active Balancer BMS Board 12.6V – Lithium Ion/LiPo Battery Protection Module",
+      "category": "balancer",
+      "postedAt": "2026-12-12T08:01:21.606Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-12T07:00:42.369Z"
+  "lastRunAt": "2026-12-12T08:00:55.167Z"
 }
