@@ -23,9 +23,10 @@ import { composeReply, extractQuery, searchProducts, detectLang } from "./reply-
 const DRY = process.argv.includes("--dry-run");
 const ONCE = process.argv.includes("--once");
 const DEBUG = process.argv.includes("--debug");
+const RECHECK = process.argv.includes("--recheck");
 const STATE_PATH = "state/messenger.json";
 const THREAD_URL = (id) => `https://www.facebook.com/messages/t/${id}/`;
-const MAX_THREADS_PER_PASS = 5;
+const MAX_THREADS_PER_PASS = 8;
 
 const config = loadConfig();
 const profileDir = process.env.FB_PROFILE_DIR || config.messenger?.profileDir || "fb-profile-bot";
@@ -37,11 +38,11 @@ const log = (...a) => console.log(`[${new Date().toISOString()}]`, ...a);
 const dbg = (...a) => DEBUG && log("   ", ...a);
 
 function loadState() {
-  if (!existsSync(STATE_PATH)) return { initialized: false, baseline: {}, threads: {}, history: [] };
+  if (!existsSync(STATE_PATH)) return { initialized: false, baseline: {}, threads: {}, pending: {}, history: [] };
   try {
-    return { initialized: false, baseline: {}, threads: {}, history: [], ...JSON.parse(readFileSync(STATE_PATH, "utf8")) };
+    return { initialized: false, baseline: {}, threads: {}, pending: {}, history: [], ...JSON.parse(readFileSync(STATE_PATH, "utf8")) };
   } catch {
-    return { initialized: false, baseline: {}, threads: {}, history: [] };
+    return { initialized: false, baseline: {}, threads: {}, pending: {}, history: [] };
   }
 }
 function saveState(state) {
@@ -76,9 +77,54 @@ async function openMarketplaceView(page) {
     const span = [...document.querySelectorAll("span")].find(
       (e) => e.textContent.trim() === "Marketplace" && e.closest("[role=button]")
     );
-    if (span) span.closest("[role=button]").click();
+    if (!span) return;
+    const el = span.closest("[role=button]");
+    const opts = { bubbles: true, cancelable: true, view: window };
+    el.dispatchEvent(new PointerEvent("pointerdown", opts));
+    el.dispatchEvent(new MouseEvent("mousedown", opts));
+    el.dispatchEvent(new PointerEvent("pointerup", opts));
+    el.dispatchEvent(new MouseEvent("mouseup", opts));
+    el.dispatchEvent(new MouseEvent("click", opts));
   });
   await page.waitForTimeout(2500);
+  await loadWholeThreadList(page);
+}
+
+/** The thread list is virtualised – scroll it to the bottom in steps so every thread renders. */
+async function loadWholeThreadList(page) {
+  for (let i = 0; i < 12; i++) {
+    const moved = await page.evaluate(() => {
+      const link = document.querySelector('a[href*="/messages/t/"]');
+      if (!link) return false;
+      let el = link.parentElement;
+      while (el) {
+        const st = getComputedStyle(el);
+        if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollHeight > el.clientHeight) {
+          const before = el.scrollTop;
+          el.scrollTop = Math.min(el.scrollTop + el.clientHeight * 0.9, el.scrollHeight);
+          return el.scrollTop !== before;
+        }
+        el = el.parentElement;
+      }
+      return false;
+    });
+    if (!moved) break;
+    await page.waitForTimeout(900);
+  }
+  // back to top so the view is tidy
+  await page.evaluate(() => {
+    const link = document.querySelector('a[href*="/messages/t/"]');
+    let el = link && link.parentElement;
+    while (el) {
+      const st = getComputedStyle(el);
+      if ((st.overflowY === "auto" || st.overflowY === "scroll") && el.scrollHeight > el.clientHeight) {
+        el.scrollTop = 0;
+        return;
+      }
+      el = el.parentElement;
+    }
+  });
+  await page.waitForTimeout(800);
 }
 
 async function listThreads(page) {
@@ -169,21 +215,29 @@ async function processCandidate(page, th, norm, state) {
     return;
   }
 
-  // ONLY answer conversations that came from Marketplace (they carry a /marketplace/item/ banner)
-  const isMarketplace = await page.evaluate(
-    () => !!document.querySelector('a[href*="/marketplace/item/"]')
-  );
-  if (!isMarketplace) {
+  // ONLY answer conversations that came from Marketplace (they carry a /marketplace/item/ banner,
+  // or the thread preview shows a listing title after "·" instead of a relative time)
+  const bannerFound = await page
+    .locator('a[href*="/marketplace/item/"]')
+    .first()
+    .waitFor({ state: "attached", timeout: 10000 })
+    .then(() => true)
+    .catch(() => false);
+  const previewLooksMarketplace = /^.+?·\s(?!\d+\s*[mhdw]\b)/.test(th.text);
+  if (!bannerFound && !previewLooksMarketplace) {
     log(`⏭️ [${th.id}] not a Marketplace conversation – skip`);
     return;
   }
+  dbg(`marketplace check: banner=${bannerFound} preview=${previewLooksMarketplace}`);
 
   if (isOutgoing(last.label)) {
-    dbg("last message is ours – skip");
+    dbg("last message is ours – answered");
+    delete state.pending[th.id];
     return;
   }
   if (state.threads[th.id]?.lastIncoming === last.text) {
     dbg("already answered this message – skip");
+    delete state.pending[th.id];
     return;
   }
 
@@ -191,6 +245,7 @@ async function processCandidate(page, th, norm, state) {
   const lower = last.text.toLowerCase();
   if (skipPatterns.some((p) => lower.includes(p.toLowerCase()))) {
     log(`🙈 [${th.id}] spam-like incoming – skip: ${last.text.slice(0, 60).replace(/\n/g, " ")}`);
+    delete state.pending[th.id];
     return;
   }
 
@@ -198,12 +253,15 @@ async function processCandidate(page, th, norm, state) {
   const recentCount = (state.history || []).filter((h) => new Date(h.at).getTime() > hourAgo).length;
   if (recentCount >= maxRepliesPerHour) {
     log("⏸️ hourly reply limit reached");
+    state.pending[th.id] = { lastIncoming: last.text, tries: state.pending[th.id]?.tries || 0 };
+    saveState(state);
     return;
   }
 
   const lang = detectLang(last.text);
   const query = extractQuery(last.text);
   const products = await searchProducts(config.site, query);
+
   const reply = composeReply({ text: last.text, products, config, lang });
 
   log(`💬 [${th.id}] ← ${last.text.slice(0, 80).replace(/\n/g, " ")}`);
@@ -211,15 +269,26 @@ async function processCandidate(page, th, norm, state) {
 
   if (DRY) return;
 
-  const sent = await sendReply(page, reply);
+  let sent = false;
+  try {
+    sent = await sendReply(page, reply);
+  } catch (e) {
+    log(`   ⚠️ send error: ${String(e.message).split("\n")[0]}`);
+  }
+
   if (sent) {
-    state.threads[th.id] = { lastIncoming: last.text, lastRepliedAt: new Date().toISOString() };
-    state.history.push({ thread: th.id, at: new Date().toISOString(), incoming: last.text.slice(0, 200), reply: reply.slice(0, 300) });
-    saveState(state);
+    // only a verified send closes the thread
+    state.threads[th.id] = { lastIncoming: last.text, lastRepliedAt: new Date().toISOString(), verified: true };
+    delete state.pending[th.id];
     log("   ✅ reply sent");
   } else {
-    log("   ⚠️ reply could not be verified");
+    // keep it in the retry queue – next pass re-opens and re-checks
+    // (if the message actually went out, the thread's last message will be ours and it closes itself)
+    state.pending[th.id] = { lastIncoming: last.text, tries: (state.pending[th.id]?.tries || 0) + 1 };
+    log(`   ⚠️ unverified – queued for retry (#${state.pending[th.id].tries})`);
   }
+  state.history.push({ thread: th.id, at: new Date().toISOString(), incoming: last.text.slice(0, 200), reply: reply.slice(0, 300), verified: sent });
+  saveState(state);
 }
 
 async function main() {
@@ -244,11 +313,14 @@ async function main() {
       await openMarketplaceView(page);
       const threads = await listThreads(page);
       log(`📋 ${threads.length} threads in Marketplace view`);
+      dbg("ids: " + threads.map((t) => `${t.id}[${(t.aria || "").slice(0, 12)}]`).join(" "));
       let processed = 0;
+      const maxThreads = RECHECK ? 25 : MAX_THREADS_PER_PASS;
+      // unanswered threads first so they are never pushed out by the per-pass limit
+      threads.sort((a, b) => (state.pending[b.id] ? 1 : 0) - (state.pending[a.id] ? 1 : 0));
 
       for (const th of threads) {
-        if (processed >= MAX_THREADS_PER_PASS) break;
-        if (th.aria.startsWith("Group chat")) continue;
+        if (processed >= maxThreads) break;
         if (/Facebook Marketplace Assistant/i.test(th.text)) continue;
 
         const norm = normalizePreview(th.text);
@@ -260,8 +332,8 @@ async function main() {
           candidate = age !== null && age <= freshHours;
           dbg(`[first run] ${th.id} age=${age === null ? "?" : age.toFixed(1) + "h"} candidate=${candidate}`);
         } else {
-          candidate = prev === undefined || prev !== norm;
-          dbg(`${th.id} changed=${candidate} prev="${(prev || "").slice(0, 40)}" now="${norm.slice(0, 40)}"`);
+          candidate = RECHECK || prev === undefined || prev !== norm || !!state.pending[th.id];
+          dbg(`${th.id} changed=${candidate} pending=${!!state.pending[th.id]} prev="${(prev || "").slice(0, 40)}" now="${norm.slice(0, 40)}"`);
         }
 
         if (!candidate) {

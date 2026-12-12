@@ -5,6 +5,8 @@
  * and offers the hotline.
  */
 
+import { decodeEntities } from "./products.js";
+
 const BN_RANGE = /[\u0980-\u09FF]/;
 
 export function detectLang(text) {
@@ -15,9 +17,13 @@ const STOPWORDS = new Set([
   "price", "dam", "daam", "koto", "kto", "tk", "taka", "rate", "how", "much", "is", "are", "the",
   "do", "you", "have", "stock", "available", "ache", "ase", "ki", "kii", "er", "ar", "of", "for",
   "please", "pls", "sir", "vai", "bhai", "bro", "hello", "hi", "hey",
+  "this", "that", "it", "my", "me", "your", "our", "was", "were", "will", "can", "could", "would",
+  "should", "what", "which", "when", "where", "who", "why", "and", "or", "but", "not", "no", "yes",
+  "ok", "okay", "dear", "thanks", "thank", "here", "there", "now", "still", "any", "some",
   "দাম", "কত", "টাকা", "কি", "কী", "আছে", "নাই", "নেই", "এর", "এই", "ও", "আর", "ভাই", "স্যার",
   "প্লিজ", "হ্যালো", "সালাম", "আসসালামু", "আলাইকুম", "কোন", "কোথায়", "একটা", "দিবেন", "দেবেন",
-  "যাবে", "কবে", "মডেল", "চাই", "চাচ্ছি", "লাগবে", "কতটা"
+  "যাবে", "কবে", "মডেল", "চাই", "চাচ্ছি", "লাগবে", "কতটা", "এটা", "এটি", "আমি", "আমার", "আপনার",
+  "আপনি", "কিছু", "থাকে", "থাকবে", "না", "হবে", "করে", "দিয়ে"
 ]);
 
 /** Pull a search phrase out of a message: "BMS 150A এর দাম কত?" -> "BMS 150A" */
@@ -71,11 +77,13 @@ export function isInStock(product) {
   return product.is_in_stock !== false;
 }
 
-/** Compose the reply. `text` = customer message, `products` = search results. */
-export function composeReply({ text, products, config, lang }) {
+/** Compose the reply. `text` = customer message, `products` = search results.
+ *  `contextText` (optional) = message + listing title, used only to score products. */
+export function composeReply({ text, contextText, products, config, lang }) {
   const contact = config.marketplace.contact;
   const L = lang || detectLang(text);
   const t = text.toLowerCase();
+  const scoringText = contextText || text;
 
   const wants =
     /\b(price|dam|daam|koto|tk|taka|rate)\b|how much|দাম|কত|টাকা|মূল্য|রেট/.test(t);
@@ -86,15 +94,16 @@ export function composeReply({ text, products, config, lang }) {
   const greeting = /^(hi|hello|hey|salam|assalamu|আসসালামু|সালাম|হ্যালো|হাই)/.test(t.trim());
 
   const best = (products || [])
-    .map((p) => ({ p, s: scoreProduct(p, text) }))
+    .map((p) => ({ p, s: scoreProduct(p, scoringText) }))
     .sort((a, b) => b.s - a.s)[0];
-  const match = best && best.s >= 2 ? best.p : null;
+  const match = best && best.s >= 4 ? best.p : null;
 
   if (match) {
     const price = formatPrice(match);
     const inStock = isInStock(match);
     const link = match.permalink;
-    const name = match.name.length > 60 ? match.name.slice(0, 57).trimEnd() + "…" : match.name;
+    const name0 = decodeEntities(match.name || "");
+    const name = name0.length > 60 ? name0.slice(0, 57).trimEnd() + "…" : name0;
     if (L === "bn") {
       return [
         `হ্যাঁ, ${name} আমাদের কাছে আছে ✅`,
@@ -137,8 +146,8 @@ export function composeReply({ text, products, config, lang }) {
 
   if (wants || stockQ) {
     return L === "bn"
-      ? `জি, এটা আমাদের সংগ্রহে থাকতে পারে 👍 কোন প্রোডাক্টটা ঠিক ধরিয়ে দিন (নাম বা মডেল লিখুন), সাথে সাথে দাম ও স্টক জানিয়ে দিচ্ছি। অথবা সরাসরি কল করুন: 📞 ${contact}`
-      : `Yes, we likely have it in our collection 👍 Tell me the exact product name or model and I will share the price and stock right away. Or call: 📞 ${contact}`;
+      ? `জি, এটি আমাদের কাছে আছে ✅ দাম ও স্টক কনফার্ম করতে প্রোডাক্টের নাম/মডেল বা ছবি পাঠান, সাথে সাথে জানিয়ে দিচ্ছি। 📞 ${contact}`
+      : `Yes, we have it ✅ Send the product name/model or a photo and I will confirm price and stock right away. 📞 ${contact}`;
   }
 
   if (greeting) {
