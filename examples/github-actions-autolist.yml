@@ -1,3 +1,7 @@
+# উদাহরণ: GitHub Actions দিয়ে ক্লাউডে চালাতে চাইলে (ঐচ্ছিক)
+# এটা চালু করতে: এই ফাইলটা .github/workflows/autolist.yml হিসেবে রাখুন এবং
+# FB_AUTH_B64 সিক্রেট যোগ করুন (npm run login → auth.json → base64)।
+# মূল সিস্টেম লোকাল পিসিতে Windows Task Scheduler দিয়ে চলে (README দেখুন)।
 name: AutoLister – hourly Marketplace post
 
 on:

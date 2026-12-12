@@ -5,18 +5,25 @@ const CREATE_URL = "https://www.facebook.com/marketplace/create/item";
 
 /**
  * Post one product to Facebook Marketplace.
- * Needs a Playwright storageState (authState) captured by `npm run login`.
+ *
+ * Two modes:
+ *  - profileDir: persistent Chromium profile (local PC, already logged in)  ← default
+ *  - authState : Playwright storageState JSON (cloud / GitHub Actions)
  */
-export async function postToMarketplace({ authState, product, caption, imagePath, config, screenshotDir = "artifacts" }) {
+export async function postToMarketplace({ profileDir, authState, product, caption, imagePath, config, screenshotDir = "artifacts" }) {
   mkdirSync(screenshotDir, { recursive: true });
 
-  const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({
-    storageState: authState,
-    locale: "en-US",
-    viewport: { width: 1366, height: 900 }
-  });
-  const page = await context.newPage();
+  const viewport = { width: 1366, height: 900 };
+  let browser = null;
+  let context;
+  if (profileDir) {
+    context = await chromium.launchPersistentContext(profileDir, { headless: true, viewport, locale: "en-US" });
+  } else {
+    browser = await chromium.launch({ headless: true });
+    context = await browser.newContext({ storageState: authState, locale: "en-US", viewport });
+  }
+
+  const page = context.pages()[0] || (await context.newPage());
 
   const shot = async (name) => {
     const file = `${screenshotDir}/${name}-${Date.now()}.png`;
@@ -29,7 +36,7 @@ export async function postToMarketplace({ authState, product, caption, imagePath
     await page.waitForTimeout(5000);
 
     if (/\/login|\/checkpoint/.test(page.url())) {
-      throw new Error("FB_AUTH_EXPIRED: Facebook সেশন শেষ হয়ে গেছে — `npm run login` চালিয়ে আবার auth.json বানিয়ে সিক্রেট আপডেট করুন।");
+      throw new Error("FB_AUTH_EXPIRED: Facebook সেশন নেই/শেষ — `npm run login` চালিয়ে আবার লগইন করুন।");
     }
 
     // 1. photo
@@ -53,7 +60,7 @@ export async function postToMarketplace({ authState, product, caption, imagePath
     // 6. description
     await fillLabelled(page, "Description", caption.description);
 
-    // 7. brand (optional field, ignore if absent)
+    // 7. brand (optional)
     await fillLabelled(page, "Brand", config.marketplace.brand, { optional: true });
 
     // 8. Next -> Publish
@@ -75,7 +82,8 @@ export async function postToMarketplace({ authState, product, caption, imagePath
     await shot("error");
     throw err;
   } finally {
-    await browser.close();
+    await context.close().catch(() => {});
+    if (browser) await browser.close().catch(() => {});
   }
 }
 
@@ -115,8 +123,6 @@ async function pickFromCombobox(page, name, optionText) {
 async function clickButton(page, name) {
   const btn = page.getByRole("button", { name, exact: true }).first();
   await btn.waitFor({ state: "visible", timeout: 30000 });
-
-  // wait until it becomes enabled
   for (let i = 0; i < 20; i++) {
     const disabled = await btn.getAttribute("aria-disabled").catch(() => null);
     if (disabled !== "true") break;

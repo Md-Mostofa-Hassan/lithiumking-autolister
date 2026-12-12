@@ -1,71 +1,76 @@
 # LithiumKing AutoLister 🤖🔋
 
 প্রতি ঘন্টায় একবার **Facebook Marketplace**-এ আপনার ওয়েবসাইট (lithiumking.bd) থেকে
-একটা প্রোডাক্ট অটো-পোস্ট করার সিস্টেম — GitHub Actions-এ চলে।
+একটা প্রোডাক্ট অটো-পোস্ট করার সিস্টেম।
+
+**চলে আপনার নিজের পিসিতে** (Windows Task Scheduler) — পিসি ২৪ ঘন্টা অন থাকলে পুরো অটোমেশন লোকাল।
+GitHub শুধু কোড আর পোস্টিং-স্টেট রাখার জন্য; **GitHub Actions ব্যবহার হয় না**, তাই ক্লাউড মিনিট খরচ শূন্য।
 
 ## কীভাবে কাজ করে
 
 ```
-GitHub Actions (প্রতি ঘন্টা, cron "0 * * * *")
+Windows Task Scheduler (প্রতি ঘন্টায়)
    │
    ├─ 1. lithiumking.bd  →  WooCommerce Store API থেকে সব প্রোডাক্ট
-   ├─ 2. ৪ ক্যাটাগরি ফিল্টার: ব্যাটারি → চার্জার → BMS → ব্যালেন্সার (রাউন্ড-রবিন)
+   ├─ 2. ৪ ক্যাটাগরি রাউন্ড-রবিন: ব্যাটারি → চার্জার → BMS → ব্যালেন্সার
    ├─ 3. state/posted.json দেখে সবচেয়ে পুরনো (বা কখনো পোস্ট না হওয়া) প্রোডাক্ট বাছাই
    ├─ 4. ছবি ডাউনলোড + টাইটেল/ডিস্ক্রিপশন তৈরি
    ├─ 5. Playwright দিয়ে Marketplace-এ লিস্টিং পাবলিশ (দাম ৳০)
-   └─ 6. state আপডেট করে রিপোতে কমিট
+   └─ 6. state আপডেট → GitHub-এ ছোট কমিট পুশ (Actions মিনিট লাগে না)
 ```
 
 ## ফাইল স্ট্রাকচার
 
 | ফাইল | কাজ |
 |---|---|
-| `config.json` | সাইট, ৪ ক্যাটাগরি, দাম/লোকেশন/কন্ডিশন ইত্যাদি সেটিংস |
+| `config.json` | সাইট, ৪ ক্যাটাগরি, দাম/লোকেশন/কন্ডিশন, লোকাল সেটিংস |
 | `src/products.js` | ওয়েবসাইট থেকে প্রোডাক্ট আনা + ক্যাটাগরি ম্যাপিং |
 | `src/rotate.js` | কোন ক্যাটাগরি/প্রোডাক্ট পরেরবার পোস্ট হবে তা ঠিক করে |
 | `src/caption.js` | টাইটেল ও ডিস্ক্রিপশন জেনারেট করে |
 | `src/facebook.js` | Playwright দিয়ে Marketplace-এ পোস্ট করে |
-| `src/index.js` | মেইন এন্ট্রি পয়েন্ট |
-| `scripts/login.js` | একবার ফেসবুকে লগইন করে `auth.json` সেশন বানায় |
+| `src/index.js` | মেইন এন্ট্রি পয়েন্ট (লক গার্ড + GitHub সিঙ্ক) |
+| `scripts/login.js` | একবার ফেসবুকে লগইন করে `fb-profile/` সেশন বানায় |
+| `scripts/run-hourly.ps1` | প্রতি ঘন্টার রান wrapper (লগ লেখে) |
+| `scripts/install-hourly-task.ps1` | Windows Task Scheduler-এ টাস্ক রেজিস্টার করে |
 | `state/posted.json` | কী কী পোস্ট হয়েছে তার হিসাব |
-| `.github/workflows/autolist.yml` | প্রতি ঘন্টার GitHub Actions ওয়ার্কফ্লো |
+| `examples/github-actions-autolist.yml` | চাইলে ক্লাউডে চালানোর উদাহরণ (ঐচ্ছিক) |
 
 ## সেটআপ (একবার)
 
-### ১. ডিপেন্ডেন্সি ইনস্টল
+### ১. ডিপেন্ডেন্সি
 
-```bash
+```powershell
 npm install
 npx playwright install chromium
 ```
 
-### ২. ফেসবুক সেশন তৈরি (একবার, নিজের পিসিতে)
+### ২. ফেসবুক লগইন
 
-```bash
+```powershell
 npm run login
 ```
 
-ফেসবুকে লগইন করুন (2FA থাকলে সেটাও), তারপর টার্মিনালে Enter চাপুন → `auth.json` তৈরি হবে।
+ব্রাউজার উইন্ডো খুলবে → ফেসবুকে লগইন করুন (2FA থাকলে সেটাও) →
+লগইন ধরা পড়লে সেশন `fb-profile/`-এ সেভ হয়ে স্ক্রিপ্ট নিজেই বন্ধ হবে।
 
-### ৩. GitHub Secret যোগ করুন
+### ৩. ঘন্টাব্যাপী টাস্ক চালু
 
-`auth.json`-কে base64 করুন:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install-hourly-task.ps1
+```
 
-- PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("auth.json")) | Set-Clipboard`
-- Linux/Mac: `base64 -w0 auth.json`
+এখন থেকে প্রতি ঘন্টায় নিজে থেকে চলবে। লগ দেখতে: `logs\` ফোল্ডার।
 
-তারপর GitHub রিপোতে: **Settings → Secrets and variables → Actions → New repository secret**
-- নাম: `FB_AUTH_B64`
-- মান: base64 স্ট্রিং
+### ৪. প্রথমে টেস্ট
 
-### ৪. চালু করুন
-
-ওয়ার্কফ্লো নিজে থেকেই প্রতি ঘন্টায় চলবে। প্রথমে ম্যানুয়ালি টেস্ট করতে:
-**Actions → AutoLister – hourly Marketplace post → Run workflow → dry_run ✓**
+```powershell
+npm run dry     # কিছু পোস্ট না করে শুধু দেখাবে কী পোস্ট হতো
+npm start       # আসল একটা পোস্ট
+```
 
 ## সেটিংস বদলাতে
 
-`config.json` এডিট করুন:
+`config.json`:
 
 ```json
 "marketplace": {
@@ -74,18 +79,33 @@ npm run login
   "category": "Electronics & computers",
   "location": "Dhaka",
   "contact": "01750-033357"
+},
+"local": {
+  "profileDir": "fb-profile",
+  "minMinutesBetweenRuns": 45,      // ডাবল পোস্ট ঠেকানোর গ্যাপ
+  "syncStateToGitHub": true        // প্রতি পোস্টের পরে state পুশ করবে
 }
 ```
 
-- বিভিন্ন দাম চাইলে `price` বদলান।
 - কোনো প্রোডাক্ট আবার পোস্ট করতে চাইলে `state/posted.json` থেকে তার এন্ট্রি মুছে দিন।
+- কোনো ক্যাটাগরি বাদ দিতে চাইলে `config.json`-এর `categories` থেকে সরিয়ে দিন।
+
+## টাস্ক ম্যানেজ
+
+```powershell
+# চালু টাস্ক দেখা
+Get-ScheduledTask -TaskName LithiumKing-AutoLister
+
+# টাস্ক মুছে ফেলা
+Unregister-ScheduledTask -TaskName LithiumKing-AutoLister -Confirm:$false
+
+# এখনই একবার চালানো
+Start-ScheduledTask -TaskName LithiumKing-AutoLister
+```
 
 ## ⚠️ সতর্কতা
 
-- **ফেসবুক সেশন মাঝে মাঝে এক্সপায়ার হবে** — তখন আবার `npm run login` করে
-  `FB_AUTH_B64` সিক্রেট আপডেট করতে হবে। সেশন শেষ হলে ওয়ার্কফ্লো `FB_AUTH_EXPIRED` এরর দেবে।
-- GitHub Actions-এর ক্লাউড IP থেকে ফেসবুকে অটোমেশন করলে মাঝে মাঝে ফেসবুক
-  চেকপয়েন্ট/ক্যাপচা দিতে পারে। সমস্যা হলে বিকল্প হলো নিজের পিসি/সার্ভারে স্ক্রিপ্ট চালানো।
-- এক ঘন্টায় একটার বেশি পোস্ট হবে না (cron + concurrency লক)।
-- ফেসবুকের নিজস্ব নিয়ম (Terms) অনুযায়ী অটোমেশন রেস্ট্রিক্টেড হতে পারে — অ্যাকাউন্ট
-  রেস্ট্রিকশনের ঝুঁকি আছে, দায় আপনার।
+- **ফেসবুক সেশন মাঝে মাঝে এক্সপায়ার হতে পারে** — তখন `npm run login` আবার চালান। লগে `FB_AUTH_EXPIRED` দেখলে এটাই কারণ।
+- ফেসবুকের Terms অটোমেশন রেস্ট্রিক্ট করতে পারে — অ্যাকাউন্ট রেস্ট্রিকশনের ঝুঁকি আছে, দায় ব্যবহারকারীর।
+- পিসি বন্ধ থাকলে ওই ঘন্টার পোস্ট হবে না; চালু হলে পরের ঘন্টায় চলবে (`-StartWhenAvailable`)।
+- `fb-profile/`, `logs/`, `artifacts/` ফোল্ডার GitHub-এ যাবে না (`.gitignore`-এ আছে)।

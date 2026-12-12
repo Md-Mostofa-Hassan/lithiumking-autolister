@@ -37,8 +37,12 @@
     "location": "Dhaka",
     "contact": "01750-033357",
     "brand": "LithiumKing",
-    "hideFromFriends": false,
-    "listInGroups": false
+    "hideFromFriends": false
+  },
+  "local": {
+    "profileDir": "fb-profile",
+    "minMinutesBetweenRuns": 45,
+    "syncStateToGitHub": true
   },
   "maxTitleLength": 100,
   "maxDescriptionSourceLength": 420
