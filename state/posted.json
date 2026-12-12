@@ -1,6 +1,7 @@
 {
-  "lastCategory": "bms",
+  "lastCategory": "balancer",
   "posted": {
+    "6230": "2026-12-12T13:01:34.524Z",
     "6371": "2026-12-12T08:01:21.606Z",
     "15509": "2026-12-12T02:59:26.532Z",
     "15600": "2026-12-12T09:02:14.382Z",
@@ -58,7 +59,14 @@
       "category": "bms",
       "postedAt": "2026-12-12T12:01:09.029Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 6230,
+      "name": "লিথিয়াম ব্যাটারি অ্যাক্টিভ ব্যালেন্সার (হোলসেল ও পাইকারি বাল্ক অর্ডার) | Active Balancer Wholesale",
+      "category": "balancer",
+      "postedAt": "2026-12-12T13:01:34.524Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-12T12:00:41.620Z"
+  "lastRunAt": "2026-12-12T13:01:07.562Z"
 }
