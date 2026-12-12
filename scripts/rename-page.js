@@ -36,7 +36,7 @@ await page.goto("https://www.facebook.com/settings/?tab=additional_profile_info_
   waitUntil: "domcontentloaded",
   timeout: 60000
 });
-await page.waitForTimeout(6000);
+await page.waitForTimeout(10000);
 
 const leaf = page.getByText("Name", { exact: true }).first();
 const rowBtn = leaf.locator('xpath=ancestor::div[@role="button"][1]');
@@ -46,9 +46,13 @@ async function robustClick(loc) {
     await loc.click({ timeout: 8000 });
     return "click";
   } catch {}
+  // keyboard activation – overlays can't intercept this
   try {
-    await loc.click({ force: true, timeout: 8000 });
-    return "force-click";
+    await loc.evaluate((el) => {
+      el.focus();
+    });
+    await page.keyboard.press("Enter");
+    return "focus+enter";
   } catch {}
   await loc.evaluate((el) => el.click()).catch(() => {});
   return "js-click";
