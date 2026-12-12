@@ -1,0 +1,62 @@
+name: AutoLister – hourly Marketplace post
+
+on:
+  schedule:
+    # every hour at minute 0 (UTC). GitHub may delay scheduled runs a few minutes.
+    - cron: "0 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (pick + print only, no post)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: autolister
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Post one product
+        env:
+          FB_AUTH_B64: ${{ secrets.FB_AUTH_B64 }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: node src/index.js
+
+      - name: Upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-screenshots
+          path: artifacts/
+          if-no-files-found: ignore
+
+      - name: Commit state
+        if: success()
+        run: |
+          git config user.name "AutoLister Bot"
+          git config user.email "autolister@users.noreply.github.com"
+          if [ -n "$(git status --porcelain state/)" ]; then
+            git add state/posted.json
+            git commit -m "chore: state update [skip ci]"
+            git push
+          else
+            echo "No state change."
+          fi

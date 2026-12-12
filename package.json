@@ -1,0 +1,20 @@
+{
+  "name": "lithiumking-autolister",
+  "version": "1.0.0",
+  "description": "LithiumKing AutoLister – hourly Facebook Marketplace auto-poster for lithiumking.bd products",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dry": "node src/index.js --dry-run",
+    "login": "node scripts/login.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "playwright": "^1.49.1"
+  }
+}
