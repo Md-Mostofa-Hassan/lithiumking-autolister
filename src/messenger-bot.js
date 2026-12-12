@@ -126,8 +126,7 @@ const isOutgoing = (label) => /,\s*You(:|\s)|^You\s/.test(label || "");
 async function sendReply(page, text) {
   const composer = page.locator('[contenteditable="true"][role="textbox"]').last();
   await composer.waitFor({ state: "visible", timeout: 15000 });
-  await composer.click();
-  await composer.fill(text);
+  await composer.fill(text); // fill focuses the editor – no physical click needed
   await page.waitForTimeout(600);
   await page.keyboard.press("Enter");
   await page.waitForTimeout(3000);

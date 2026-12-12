@@ -8,7 +8,7 @@ import { chromium } from "playwright";
 import { loadConfig } from "../src/products.js";
 
 const config = loadConfig();
-const profileDir = process.env.FB_PROFILE_DIR || config.local?.profileDir || "fb-profile";
+const profileDir = process.argv[2] || process.env.FB_PROFILE_DIR || config.local?.profileDir || "fb-profile";
 
 const context = await chromium.launchPersistentContext(profileDir, {
   headless: false,
