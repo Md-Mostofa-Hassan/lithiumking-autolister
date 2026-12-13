@@ -1,5 +1,5 @@
 {
-  "lastCategory": "lithium-battery",
+  "lastCategory": "charger",
   "posted": {
     "4121": "2026-12-13T02:06:21.802Z",
     "6230": "2026-12-12T13:01:34.524Z",
@@ -8,6 +8,7 @@
     "15499": "2026-12-13T05:01:22.225Z",
     "15501": "2026-12-12T14:01:07.540Z",
     "15509": "2026-12-12T02:59:26.532Z",
+    "15562": "2026-12-13T07:01:16.272Z",
     "15600": "2026-12-12T09:02:14.382Z",
     "15633": "2026-12-13T01:05:31.091Z",
     "15637": "2026-12-12T16:01:00.848Z",
@@ -122,7 +123,14 @@
       "category": "lithium-battery",
       "postedAt": "2026-12-13T05:01:22.225Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 15562,
+      "name": "12V 10A Smart Pulse Repair Car & IPS Battery Charger with LCD Display",
+      "category": "charger",
+      "postedAt": "2026-12-13T07:01:16.272Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-13T05:00:53.161Z"
+  "lastRunAt": "2026-12-13T07:00:40.612Z"
 }
