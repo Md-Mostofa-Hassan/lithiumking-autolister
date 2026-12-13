@@ -1,11 +1,12 @@
 {
-  "lastCategory": "charger",
+  "lastCategory": "bms",
   "posted": {
     "6230": "2026-12-12T13:01:34.524Z",
     "6371": "2026-12-12T08:01:21.606Z",
     "15501": "2026-12-12T14:01:07.540Z",
     "15509": "2026-12-12T02:59:26.532Z",
     "15600": "2026-12-12T09:02:14.382Z",
+    "15633": "2026-12-13T01:05:31.091Z",
     "15637": "2026-12-12T16:01:00.848Z",
     "15712": "2026-12-12T12:01:09.029Z",
     "15715": "2026-12-12T10:03:41.429Z",
@@ -82,7 +83,14 @@
       "category": "charger",
       "postedAt": "2026-12-12T16:01:00.848Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 15633,
+      "name": "HBJ 4S 12V 50A LiFePO4 Balance BMS",
+      "category": "bms",
+      "postedAt": "2026-12-13T01:05:31.091Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-12T16:00:33.459Z"
+  "lastRunAt": "2026-12-13T01:04:33.002Z"
 }
