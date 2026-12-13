@@ -1,9 +1,10 @@
 {
-  "lastCategory": "jk-bms",
+  "lastCategory": "daly-balancer",
   "posted": {
     "4121": "2026-12-13T02:06:21.802Z",
     "6230": "2026-12-12T13:01:34.524Z",
     "6371": "2026-12-12T08:01:21.606Z",
+    "6439": "2026-12-13T04:03:07.448Z",
     "15501": "2026-12-12T14:01:07.540Z",
     "15509": "2026-12-12T02:59:26.532Z",
     "15600": "2026-12-12T09:02:14.382Z",
@@ -106,7 +107,14 @@
       "category": "jk-bms",
       "postedAt": "2026-12-13T03:01:29.746Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 6439,
+      "name": "12 Volt 60A Daly BMS | ১২ ভোল্ট ৬০এ ডালি বিএমএস",
+      "category": "daly-balancer",
+      "postedAt": "2026-12-13T04:03:07.448Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-13T03:01:01.325Z"
+  "lastRunAt": "2026-12-13T04:02:22.999Z"
 }
