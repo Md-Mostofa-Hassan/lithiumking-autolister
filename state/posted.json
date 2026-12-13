@@ -1,6 +1,7 @@
 {
-  "lastCategory": "bms",
+  "lastCategory": "balancer",
   "posted": {
+    "4121": "2026-12-13T02:06:21.802Z",
     "6230": "2026-12-12T13:01:34.524Z",
     "6371": "2026-12-12T08:01:21.606Z",
     "15501": "2026-12-12T14:01:07.540Z",
@@ -90,7 +91,14 @@
       "category": "bms",
       "postedAt": "2026-12-13T01:05:31.091Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 4121,
+      "name": "Heltec 32S WIFI battery equalizer Heltec 2s-24s 32S Battery Automatic Equalizer 4A 7A Electric Vehicle/Car Battery Voltage Balance 32s WIFI 25A Repair Equipment | LithiumKing BD",
+      "category": "balancer",
+      "postedAt": "2026-12-13T02:06:21.802Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-13T01:04:33.002Z"
+  "lastRunAt": "2026-12-13T02:05:30.995Z"
 }
