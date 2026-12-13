@@ -1,5 +1,5 @@
 {
-  "lastCategory": "lithium-battery",
+  "lastCategory": "charger",
   "posted": {
     "4091": "2026-12-13T10:01:20.341Z",
     "4121": "2026-12-13T02:06:21.802Z",
@@ -11,6 +11,7 @@
     "15499": "2026-12-13T05:01:22.225Z",
     "15501": "2026-12-12T14:01:07.540Z",
     "15509": "2026-12-12T02:59:26.532Z",
+    "15557": "2026-12-13T14:02:25.868Z",
     "15562": "2026-12-13T07:01:16.272Z",
     "15600": "2026-12-12T09:02:14.382Z",
     "15632": "2026-12-13T08:01:12.769Z",
@@ -170,7 +171,14 @@
       "category": "lithium-battery",
       "postedAt": "2026-12-13T13:02:30.796Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 15557,
+      "name": "12V 20A Heavy-Duty Smart Auto-Cut Lead-Acid & Tubular IPS Battery Charger",
+      "category": "charger",
+      "postedAt": "2026-12-13T14:02:25.868Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-13T13:01:41.001Z"
+  "lastRunAt": "2026-12-13T14:01:48.577Z"
 }
