@@ -1,6 +1,7 @@
 {
-  "lastCategory": "bms",
+  "lastCategory": "balancer",
   "posted": {
+    "4091": "2026-12-13T10:01:20.341Z",
     "4121": "2026-12-13T02:06:21.802Z",
     "6230": "2026-12-12T13:01:34.524Z",
     "6371": "2026-12-12T08:01:21.606Z",
@@ -138,7 +139,14 @@
       "category": "bms",
       "postedAt": "2026-12-13T08:01:12.769Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 4091,
+      "name": "JIKONG V19 Version BMS with RS485 CAN 0.6A~2A Active Balance 8S~24S 100A~200A for LifePo4 Li-ion LTO Battery JK Black BMS | LithiumKing BD",
+      "category": "balancer",
+      "postedAt": "2026-12-13T10:01:20.341Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-13T08:00:45.725Z"
+  "lastRunAt": "2026-12-13T10:00:52.862Z"
 }
