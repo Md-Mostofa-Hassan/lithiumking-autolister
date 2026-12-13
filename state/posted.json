@@ -1,5 +1,5 @@
 {
-  "lastCategory": "balancer",
+  "lastCategory": "jk-bms",
   "posted": {
     "4121": "2026-12-13T02:06:21.802Z",
     "6230": "2026-12-12T13:01:34.524Z",
@@ -9,6 +9,7 @@
     "15600": "2026-12-12T09:02:14.382Z",
     "15633": "2026-12-13T01:05:31.091Z",
     "15637": "2026-12-12T16:01:00.848Z",
+    "15711": "2026-12-13T03:01:29.746Z",
     "15712": "2026-12-12T12:01:09.029Z",
     "15715": "2026-12-12T10:03:41.429Z",
     "15716": "2026-12-12T07:01:09.313Z",
@@ -98,7 +99,14 @@
       "category": "balancer",
       "postedAt": "2026-12-13T02:06:21.802Z",
       "url": "https://www.facebook.com/marketplace/you/selling"
+    },
+    {
+      "productId": 15711,
+      "name": "JIKONG JK-PB1A16S10P Smart Inverter BMS 100A | 8S–16S | 1A Active Balancing",
+      "category": "jk-bms",
+      "postedAt": "2026-12-13T03:01:29.746Z",
+      "url": "https://www.facebook.com/marketplace/you/selling"
     }
   ],
-  "lastRunAt": "2026-12-13T02:05:30.995Z"
+  "lastRunAt": "2026-12-13T03:01:01.325Z"
 }
