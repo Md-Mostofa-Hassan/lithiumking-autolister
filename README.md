@@ -139,3 +139,13 @@ node scripts/reply-demo.js   # স্যাম্পল প্রশ্নে �
 - ফেসবুকের Terms অটোমেশন রেস্ট্রিক্ট করতে পারে — অ্যাকাউন্ট রেস্ট্রিকশনের ঝুঁকি আছে, দায় ব্যবহারকারীর।
 - পিসি বন্ধ থাকলে ওই ঘন্টার পোস্ট হবে না; চালু হলে পরের ঘন্টায় চলবে (`-StartWhenAvailable`)।
 - `fb-profile/`, `logs/`, `artifacts/` ফোল্ডার GitHub-এ যাবে না (`.gitignore`-এ আছে)।
+
+## Links 🔗
+
+- 🌐 Website: [Lithium King BD](https://lithiumking.bd/)
+- 🛒 Online store: [All products](https://lithiumking.bd/store/)
+- 🔋 [Lithium battery packs](https://lithiumking.bd/product-category/lithium-battery-pack/)
+- 🛡️ [Smart BMS (JK & Daly)](https://lithiumking.bd/product-category/bms/)
+- 🛺 [Easy bike & EV batteries](https://lithiumking.bd/product-category/easy-bike-mishuk-electric-auto-batteries/)
+- ☀️ [Solar energy storage](https://lithiumking.bd/product-category/solar-energy-storage/)
+- 📞 Hotline: 01750-033357 · WhatsApp: 01560-046118
